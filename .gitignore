@@ -1,0 +1,12 @@
+# 构建产物
+build/
+InkMode.app/
+*.log
+
+# macOS
+.DS_Store
+
+# Xcode / SwiftPM
+*.xcodeproj/
+*.xcworkspace/
+.swiftpm/

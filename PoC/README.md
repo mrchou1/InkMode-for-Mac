@@ -50,3 +50,16 @@ demo [--hold 秒] [--quick]                 依次演示：①暖 ②暗 ③纯�
 - 这是 PoC，私有 API 未公开，macOS 版本更新后可能需要调整（`filter status` 可快速检查符号是否仍可解析）。
 - 所有带 `--hold` 的命令会在指定秒数后恢复；`demo` 支持 Ctrl-C 恢复退出。
 - 相关参考：[WhitePointBar](https://github.com/gptty/WhitePointBar)（私有符号签名的来源）、[Shifty 分支](https://github.com/yun-cheng/Shifty)（外接屏伽马色温）、[Hammerspoon #3329](https://github.com/Hammerspoon/hammerspoon/issues/3329)（旧 `CGSSetForceToGray` 在 Ventura 失效）。
+
+## 五、按显示器灰度：不可行（2026-01 实测）
+
+系统色彩滤镜是全局的，没有显示器参数。其它候选路径逐一排除：
+
+| 路径 | 结论 |
+|---|---|
+| `SLDisplayForceToGray` / `CGSSetForceToGray`（SkyLight 私有） | 参数是 **bool** 而非显示器 ID，内部遍历所有在线显示器并写全局偏好 → 全局；Ventura 后已被色彩滤镜取代 |
+| `CMSetProfileByAVID`（公开，按显示器挂 ICC） | **macOS 26 上整套 ColorSync Manager C API 为空壳**：反汇编显示先查全局实现指针，为 -1 直接返回 -192（未实现），日志标注 "deprecated since 10.6 and removed from SDK" |
+| 灰度 ICC 配置文件本身 | 手工构造的 `mBA `/`mAB ` LUT 配置文件和 lcms 生成的均被 macOS ColorSync 拒绝（`sips -m` 退出码 13） |
+| `SLSSetDisplayColorSpaceAndTransfer`（SkyLight 私有） | 6 参数内部函数，依赖 ColorSync 认可的配置文件，WindowServer 是否接受第三方进程调用未知，未继续 |
+
+可行替代：阅读模式（色温/亮度/对比度）本来就按显示器；真要"一块屏灰、一块屏彩"，最可靠的是**硬件电子墨水屏作为副屏**，其次是按前台应用自动切换灰度（待实现）。
